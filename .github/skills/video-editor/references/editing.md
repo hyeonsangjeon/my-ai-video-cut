@@ -17,6 +17,9 @@ ffmpeg -hide_banner -nostdin -i sources/source-a.mp4 \
 
 두 번째 명령은 오디오가 있을 때만 쓴다. 임계값을 모든 영상에 고정하지 않는다.
 무음/화면 변화가 곧 삭제 구간은 아니다. 후보 근처의 프레임과 발화를 확인한다.
+Apple Silicon(macOS `arm64`)에서 로컬 ASR 발화 구간으로 검토용 `clips[]` 후보를
+만들 때는 [Apple Silicon 로컬 ASR과 하이라이트 후보](mlx-whisper.md)를 참고한다.
+후보는 편집표 작성용 제안이며 자동 블라인드 삭제가 아니다.
 
 ## 편집표를 실행 데이터로 변환
 

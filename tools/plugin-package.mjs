@@ -19,7 +19,7 @@ export const packageFiles = Object.freeze([
   ".agents/plugins/marketplace.json",
   `${skillRoot}/SKILL.md`,
   `${skillRoot}/agents/openai.yaml`,
-  ...["tools", "sources", "editing", "subtitles", "localization", "audio", "export"]
+  ...["tools", "sources", "editing", "subtitles", "mlx-whisper", "localization", "audio", "export"]
     .map((name) => `${skillRoot}/references/${name}.md`),
   ...["brief", "edit-plan", "language-profile"]
     .map((name) => `${skillRoot}/assets/${name}.template.md`),

@@ -5,13 +5,24 @@
     "email": "wingnut0310@gmail.com"
   },
   "metadata": {
-    "description": "Reusable authorized video editing and multilingual SRT workflows."
+    "description": "Reusable Markdown-first SKILL.md workflows for authorized video editing, multilingual SRT subtitles, and optional Apple Silicon mlx-whisper transcription."
   },
   "plugins": [
     {
       "name": "video-editor",
       "source": "./",
-      "description": "Authorized video editing, multi-video assembly, and multilingual SRT workflows."
+      "description": "Authorized video editing, multi-video assembly, multilingual SRT subtitles, and optional Apple Silicon mlx-whisper workflows.",
+      "keywords": [
+        "video-editing",
+        "ffmpeg",
+        "youtube",
+        "srt",
+        "subtitles",
+        "multilingual",
+        "mlx-whisper",
+        "apple-silicon",
+        "skill-md"
+      ]
     }
   ]
 }

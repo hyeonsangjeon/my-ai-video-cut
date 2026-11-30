@@ -4,8 +4,9 @@
 플러그인 이름은 `video-editor`, marketplace 이름은 `my-ai-video-cut`이다.
 스킬 본문은 [.github/skills/video-editor/SKILL.md](../.github/skills/video-editor/SKILL.md)
 한 곳에만 있다. 복제본이나 심볼릭 링크를 만들 필요가 없다.
-최초 사용자 전역 설치는 [README의 한 줄 명령](../README.md#플러그인-한-줄-설치)을
-사용한다. 아래에서는 로컬 번들, 프로젝트 범위, 업데이트/제거 절차를 설명한다.
+최초 사용자 전역 설치는 [README.md](../README.md)(영문) 또는
+[README.ko.md](../README.ko.md)(한국어)의 한 줄 설치 명령을 사용한다.
+아래에서는 로컬 번들, 프로젝트 범위, 업데이트/제거 절차를 설명한다.
 
 ## 패키지 구조와 지원 범위
 
@@ -73,11 +74,13 @@ claude plugin --help
 ```
 
 미디어 작업에는 Bash, `ffmpeg`, `ffprobe`, `jq` 1.6 이상이 필요하다.
-YouTube 입력에만 `yt-dlp`, 나레이션 생성에만 선택한 TTS 도구가 필요하다.
+YouTube 입력에만 `yt-dlp`, Apple Silicon(macOS `arm64`) 로컬 자동 자막과
+하이라이트 후보 추출에만 선택형 `mlx_whisper`([mlx-whisper 안내](../.github/skills/video-editor/references/mlx-whisper.md)),
+나레이션 생성에만 선택한 TTS 도구가 필요하다.
 번인 자막에는 libass와 출력 언어 폰트도 필요하다. 자세한 기능별 확인은
 [도구와 실행 환경](../.github/skills/video-editor/references/tools.md)을 따른다.
 플러그인 설치가 미디어 다운로드·업로드, 쿠키 접근, 유료 서비스 사용,
-도구 설치를 승인하는 것은 아니다. 셸/파일 접근이 없는 호스트는 계획만
+도구 설치나 ASR 모델 가중치 다운로드를 승인하는 것은 아니다. 셸/파일 접근이 없는 호스트는 계획만
 작성할 수 있으며 로컬 영상 렌더링까지 할 수 있다고 보장하지 않는다.
 
 > 로컬 설치는 플러그인 루트 전체를 캐시에 복사할 수 있다.
@@ -90,7 +93,9 @@ YouTube 입력에만 `yt-dlp`, 나레이션 생성에만 선택한 TTS 도구가
 
 `input/`, `output/`, `video/`, `__pycache__/` 등이 있는 checkout을 그대로
 설치하지 않는다. [번들 생성기](../tools/package-plugin.mjs)는 **명시적으로 허용된
-17개 파일**과 존재하는 루트 라이선스/NOTICE만 새 디렉터리에 복사한다.
+18개 파일**(호스트 manifest·marketplace 5개, `SKILL.md`, `agents/openai.yaml`,
+`references/mlx-whisper.md`를 포함한 `references/` 8개 문서, `assets/` 템플릿 3개)과
+존재하는 루트 라이선스/NOTICE만 새 디렉터리에 복사한다(현재 루트 `LICENSE` 포함 총 19개 파일).
 미디어, 임의로 추가된 참고 메모, VS Code 어댑터와 개발 도구는
 포함하지 않는다. 필수 파일 누락, 버전 불일치, 번들 밖 참조, 원본 경로의
 심볼릭 링크와 기존 출력 디렉터리를 거부한다.
@@ -114,8 +119,10 @@ PLUGIN_ROOT="$BUNDLE_ROOT"
 ```
 
 번들 안의 `.github/skills/video-editor/` 경로를 유지하므로 manifest를 고칠
-필요가 없다. `tools/`, `tests/`, `.github/agents/`, 프로젝트 지침, `.git/`, 미디어,
-캐시는 복사하지 않는다. 세 호스트 모두 아래 설치 명령을 그대로 실행하면
+필요가 없다. `tools/`(`tools/build-demo.mjs` 포함), `tests/`(`tests/mlx-whisper.test.mjs`,
+`tests/demo-and-hygiene.test.mjs` 포함), `docs/`(`docs/assets/*` 포함),
+`.github/agents/`, 프로젝트 지침, `.git/`, 미디어, 캐시는 복사하지 않는다.
+세 호스트 모두 아래 설치 명령을 그대로 실행하면
 `PLUGIN_ROOT`가 가리키는 이 번들을 사용한다. **작업은 계속 `WORKSPACE`에서
 시작하며 번들 안에 미디어나 결과를 만들지 않는다.**
 
@@ -215,7 +222,8 @@ Claude Code 대화창에서 실행한다:
 ### 현재 작업 공간에 지속 설치
 
 아래 `local` scope는 작업 공간의 `.claude/settings.local.json`에 설치 선언을
-저장한다. README의 한 줄 명령은 `--scope user`로 모든 프로젝트에 적용한다.
+저장한다. [README.md](../README.md)·[README.ko.md](../README.ko.md)의 한 줄 명령은
+`--scope user`로 모든 프로젝트에 적용한다.
 프로젝트에 한정하려면 아래 `local` 명령을 선택한다. scope와 무관하게 플러그인
 파일은 Claude의 사용자 캐시에 저장될 수 있다.
 
@@ -330,10 +338,12 @@ claude plugin update video-editor@my-ai-video-cut --scope local
 
 ## GitHub Release 번들
 
-저장소가 private인 경우 읽기 권한이 있는 GitHub 계정으로 인증해야 한다.
-MIT 라이선스는 저장소의 공개 범위나 접근 권한을 바꾸지 않는다.
+이 저장소는 공개(Public) 저장소이며, 코드와 스킬 문서에 [MIT License](../LICENSE)를
+적용한다. MIT 라이선스는 저장소 코드·문서의 재사용 조건을 정하며, 외부 도구와
+사용자 입력 미디어에는 각자의 라이선스와 권리가 별도로 적용된다.
 개발 파일이 없는 ZIP 번들을 받는 방법을 우선하며, 다음 명령은 실제 게시된
-최신 릴리스 태그를 조회한다. 작업 트리의 버전과 게시된 버전은 다를 수 있다.
+최신 릴리스 태그를 조회한다. 로컬 작업 트리의 미게시 버전과 원격에 게시된 버전은
+다를 수 있다.
 
 ```bash
 set -euo pipefail
@@ -358,19 +368,22 @@ PLUGIN_ROOT="$WORKSPACE/plugins/video-editor-$VERSION"
 `DOWNLOAD_DIR`과 압축 해제 대상은 기존 파일과 충돌하지 않는 새 경로로 선택한다.
 Linux에서는 `sha256sum -c SHA256SUMS`도 사용할 수 있다. 압축을 푼
 `PLUGIN_ROOT`를 앞 절의 Copilot/Claude/Codex 로컬 marketplace 명령에 사용한다.
-ZIP은 기본 스킬/등록 파일 17개와 MIT LICENSE를 포함하며 Python·개발 도구·미디어는
-포함하지 않는다. 릴리스와 배포물을 공개 디렉터리에 자동 제출하지 않는다.
+ZIP은 허용 목록의 기본 스킬/등록 파일 18개(`references/mlx-whisper.md` 포함)와
+MIT `LICENSE`(총 19개 파일)만 포함하며 Python·개발 도구(`tools/`, `tests/`)·문서/데모
+자산(`docs/`)·미디어는 포함하지 않는다. 릴리스와 배포물을 공개 디렉터리에 자동 제출하지 않는다.
 
 ## GitHub에서 설치 — 변경 사항을 게시한 뒤에만
 
 **위 manifest와 스킬 변경이 원격 저장소에 포함된 이후에만** 다음 명령을 사용한다.
-private 저장소라면 Git 접근 권한도 있어야 한다. CLI가 권한 오류를 내면
-저장소를 public으로 바꾸지 말고 인증/접근 권한을 확인한다.
+이 저장소는 공개(Public) 저장소이므로 별도 접근 권한 없이 원격 설치할 수 있지만,
+아직 원격에 게시되지 않은 로컬 작업 트리의 변경이나 미게시 버전은 원격 명령으로
+설치되지 않는다. CLI가 네트워크·인증·조직 정책 오류를 내면 정책을 우회하지 말고
+해당 CLI의 인증 상태와 네트워크/조직 정책을 확인한다.
 로컬에서 파일을 작성한 것만으로 GitHub나 공식 플러그인 디렉터리에 게시되지는
 않는다. 이 문서는 push, 공개 marketplace 제출, 사용자 환경 설치를 수행하지 않는다.
 현재 로컬 변경을 시험할 때는 앞 절의 `$PLUGIN_ROOT`를 사용한다.
 아래 저장소 URL 방식은 원격 저장소의 파일을 받는 것이며, 생성기의 최소
-17파일 번들과 같은 파일 집합을 보장하지 않는다. 개발 파일도 배포에서
+18개 허용 파일(+ `LICENSE`) 번들과 같은 파일 집합을 보장하지 않는다. 개발 파일도 배포에서
 완전히 제외하려면 생성된 번들을 별도 배포 소스로 게시한 뒤 그 소스를 등록한다.
 설치된 스킬의 기본 실행 경로가 Python을 요구하지 않는다는 점은 동일하다.
 

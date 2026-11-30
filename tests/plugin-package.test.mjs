@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
@@ -37,16 +37,19 @@ test("three native manifests and the standalone skill share one package contract
   const { entries, metadata } = collectPackage();
   assert.equal(metadata.name, "video-editor");
   assert.equal(entries.has(`${skillRoot}/SKILL.md`), true);
+  assert.equal(entries.has(`${skillRoot}/references/mlx-whisper.md`), true);
   assert.equal(metadata.files, entries.size);
 });
 
 test("packaging excludes media, user notes, unexpected code and VS Code adapter", (t) => {
   const root = sourceFixture(t);
-  for (const filename of [
+  const excludedFiles = [
     "input/private.mov", "output/customer.json", "video/raw.mp4",
     `${skillRoot}/scripts/private.py`, `${skillRoot}/references/private-notes.md`,
     ".github/agents/video-editor.agent.md", ".env",
-  ]) {
+    "tools/build-demo.mjs", "docs/assets/demo-before-after.gif",
+  ];
+  for (const filename of excludedFiles) {
     const target = path.join(root, filename);
     mkdirSync(path.dirname(target), { recursive: true });
     writeFileSync(target, "must not be published");
@@ -57,6 +60,9 @@ test("packaging excludes media, user notes, unexpected code and VS Code adapter"
   assert.deepEqual(Object.keys(result.hashes).sort(), expectedFiles.sort());
   assert.equal(result.files, expectedFiles.length);
   assert.equal(collectPackage(output).metadata.version, result.version);
+  for (const filename of excludedFiles) {
+    assert.equal(existsSync(path.join(output, filename)), false);
+  }
   for (const filename of expectedFiles) {
     assert.deepEqual(readFileSync(path.join(output, filename)), readFileSync(path.join(root, filename)));
   }

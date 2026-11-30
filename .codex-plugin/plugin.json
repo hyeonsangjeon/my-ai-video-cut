@@ -1,19 +1,29 @@
 {
   "name": "video-editor",
-  "version": "2.0.2",
+  "version": "2.1.0",
   "license": "MIT",
-  "description": "Markdown-first workflows for authorized local and YouTube video editing, multi-video assembly, and multilingual SRT subtitles.",
+  "description": "Markdown-first SKILL.md workflows for authorized local and YouTube video editing, multi-video assembly, multilingual SRT subtitles, and optional Apple Silicon mlx-whisper transcription.",
   "author": {
     "name": "Hyeonsangjeon",
     "email": "wingnut0310@gmail.com",
     "url": "https://github.com/hyeonsangjeon"
   },
   "repository": "https://github.com/hyeonsangjeon/my-ai-video-cut",
-  "keywords": ["video-editing", "ffmpeg", "youtube", "srt", "multilingual"],
+  "keywords": [
+    "video-editing",
+    "ffmpeg",
+    "youtube",
+    "srt",
+    "subtitles",
+    "multilingual",
+    "mlx-whisper",
+    "apple-silicon",
+    "skill-md"
+  ],
   "skills": "./.github/skills/",
   "interface": {
     "displayName": "Video Editor",
-    "shortDescription": "Cut authorized videos and create multilingual subtitles",
+    "shortDescription": "Cut authorized videos, auto-subtitle, and localize SRT",
     "developerName": "Hyeonsangjeon",
     "category": "Productivity"
   }
