@@ -138,7 +138,10 @@ URL은 직접 지정된 `https://www.youtube.com/watch?v=...` 또는 `https://yo
 
 ## 자막이 없을 때
 
-음성이 있고 ASR을 요청했다면 로컬 도구를 우선한다. 예를 들어 설치된
+음성이 있고 ASR을 요청했다면 로컬 도구를 우선한다. Apple Silicon(macOS `arm64`)에서
+로컬 전사와 하이라이트 후보 추출을 함께 수행하려면
+[Apple Silicon 로컬 ASR (mlx-whisper)](mlx-whisper.md) 절차를 사용한다.
+Intel Mac, Linux, WSL이거나 `whisper-cli`를 선택한 경우에는 설치된
 `whisper-cli`의 도움말에서 SRT 출력과 언어 옵션을 확인한 뒤:
 
 ```bash
@@ -164,4 +167,5 @@ brief에 이어 기록한다. 같은 범위의 승인이나 사용자 소유 설
 클립과 자막을 다시 생성해야 한다.
 
 공식 옵션: [yt-dlp](https://github.com/yt-dlp/yt-dlp#usage-and-options),
-[whisper.cpp CLI](https://github.com/ggml-org/whisper.cpp/tree/master/examples/cli).
+[whisper.cpp CLI](https://github.com/ggml-org/whisper.cpp/tree/master/examples/cli),
+[mlx-whisper CLI](https://github.com/ml-explore/mlx-examples/tree/main/whisper).

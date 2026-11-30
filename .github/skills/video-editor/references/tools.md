@@ -8,7 +8,7 @@
 | 편집표 계산/SRT 시간 변환 | `jq` 1.6 이상 | 승인된 설치/필요 질문; 임시 Python 계산으로 대체하지 않음 |
 | YouTube 메타데이터/다운로드 | `yt-dlp` | 관련 환경 확인 후 승인된 설치/필요 질문; 독립 로컬 작업은 계속 가능 |
 | 번인 자막 | FFmpeg `subtitles` 필터(libass), 해당 언어 폰트 | 별도 SRT는 생성 가능; 번인 성공으로 보고하지 않음 |
-| ASR | 사용자가 선택한 로컬/승인된 서비스 CLI | 원본 SRT 요청 또는 자막 없는 출력만 명시적으로 선택 |
+| ASR | 선택형 로컬 CLI(`whisper-cli`, Apple Silicon macOS `arm64`는 [mlx-whisper](mlx-whisper.md)) 또는 승인된 서비스 | 원본 SRT 요청 또는 자막 없는 출력만 명시적으로 선택; 패키지 설치·모델 가중치 다운로드는 사전 승인 필요 |
 | TTS | `edge-tts` CLI 또는 사용자 지정 도구 | 원음 유지 경로에는 영향 없음 |
 
 `yt-dlp`, `edge-tts`가 내부적으로 Python을 사용하더라도 이 스킬은 Python API나
@@ -130,4 +130,5 @@ HDR→SDR은 단순 리사이즈가 아니므로 명시적인 톤 매핑 정책 
 - [FFmpeg 필터](https://ffmpeg.org/ffmpeg-filters.html)
 - [jq 매뉴얼](https://jqlang.org/manual/)
 - [yt-dlp 설치/의존성](https://github.com/yt-dlp/yt-dlp#installation)
+- [mlx-whisper CLI](https://github.com/ml-explore/mlx-examples/tree/main/whisper)
 - [edge-tts CLI](https://github.com/rany2/edge-tts#usage)

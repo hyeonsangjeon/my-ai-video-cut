@@ -1,4 +1,4 @@
 interface:
   display_name: "Video Editor"
-  short_description: "Edit authorized videos and create multilingual SRT."
-  default_prompt: "Use $video-editor to edit my authorized local or YouTube videos and create synchronized multilingual SRT files in the current workspace."
+  short_description: "Edit authorized videos, auto-subtitle, and localize SRT."
+  default_prompt: "Use $video-editor to edit my authorized local or YouTube videos, generate optional local subtitles, and create synchronized multilingual SRT files in the current workspace."

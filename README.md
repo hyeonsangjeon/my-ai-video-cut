@@ -1,123 +1,160 @@
 # my-ai-video-cut
 
-> YouTube·로컬 영상 → 구간 선별 → 컷·취합 → 다국어 SRT → 선택형 음성·자막 합성
+English | [한국어](README.ko.md)
 
-**Markdown 중심 영상 편집 스킬**입니다. 에이전트가 요청과 자료를 해석하고,
-FFmpeg/ffprobe/jq 같은 CLI가 미디어 처리와 시간 계산을 담당합니다.
-편집 절차는 MD와 CLI 레시피로 구성되며, 특정 모델이나 프로젝트 가상환경에 묶이지 않습니다.
+**Markdown-first local video editing plugin (`SKILL.md`) for terminal agents.** Cut local or authorized YouTube footage, extract reviewable highlights, and synchronize multilingual SRT subtitles across **GitHub Copilot CLI**, **Codex**, and **Claude Code**.
 
-## 플러그인 한 줄 설치
+Agents interpret your brief, edit plan, and translations; `ffmpeg`, `ffprobe`, and `jq` execute frame-exact media and timeline math locally. Zero Python runtime; zero npm dependencies.
 
-아래는 **사용자 전역 최초 설치** 명령입니다. 각 CLI 설치·로그인이 필요하며,
-저장소가 private인 경우 해당 GitHub 저장소를 읽을 권한도 있어야 합니다.
+![20-second before/after FFmpeg video editing demo](docs/assets/demo-before-after.gif)
 
-| 플러그인 | 한 줄 설치 명령 |
+*40.0s raw footage cut down to 12.0s of frame-exact hard cuts with synced EN + KO SRT tracks from a single JSON edit plan. View the high-resolution still ([`docs/assets/demo-poster.png`](docs/assets/demo-poster.png)) or reproduce the full 20-second 960x540 MP4 locally via `node tools/build-demo.mjs`.*
+
+## One-Line Installation
+
+User-scope initial install for each terminal agent (requires the respective CLI installed and signed in):
+
+| Client | One-line install |
 |---|---|
 | GHCP | `copilot plugin marketplace add hyeonsangjeon/my-ai-video-cut && copilot plugin install video-editor@my-ai-video-cut` |
 | Codex | `codex plugin marketplace add hyeonsangjeon/my-ai-video-cut && codex plugin add video-editor@my-ai-video-cut` |
 | Claude Code | `claude plugin marketplace add hyeonsangjeon/my-ai-video-cut --scope user && claude plugin install video-editor@my-ai-video-cut --scope user` |
 
-세 도구는 같은 [video-editor 스킬](.github/skills/video-editor/SKILL.md)을 사용합니다.
-이미 카탈로그가 등록되어 있거나 프로젝트 범위에만 설치하려면
-[설치·업데이트 안내](docs/INSTALLATION.md)를 따르세요.
-원격 명령은 게시된 소스를 설치합니다. 미게시 변경은 로컬 번들로 사용할 수 있습니다.
-플러그인 설치가 외부 도구 설치나 미디어 전송을 자동 승인하지는 않습니다.
-이미 승인된 소스·로컬 다운로드/재편집·도구 설치 범위는 재사용합니다. 도구 없음,
-미시도와 실제 실패를 구분하고, 보류 사유가 해소되면 해당 단계부터 이어갑니다.
+- All three clients load the same [`video-editor` skill](.github/skills/video-editor/SKILL.md). `GHCP` refers to GitHub Copilot CLI (`copilot`, not `gh copilot`).
+- For project-scoped installs, catalog updates, removal, or offline local bundles, see [`docs/INSTALLATION.md`](docs/INSTALLATION.md).
+- Remote commands install the published source on GitHub. To use unpublished local changes, generate a local bundle with `node tools/package-plugin.mjs --output <new-dir>`.
 
-## 라이선스와 접근 권한
+## Apple Silicon Local Auto-Subtitles & Highlights (`mlx-whisper`)
 
-코드와 스킬 문서는 [MIT License](LICENSE)를 적용합니다.
-MIT는 코드 수신자의 사용·수정·상업적 이용·재배포 조건이며, 저장소 공개 범위와는
-별개입니다. 저작권/허가 고지는 보존해야 합니다.
-입력 영상·음원·폰트·외부 도구의 권리와 라이선스는 별도입니다.
+On Apple Silicon (`macOS` `arm64`), the optional [MLX Whisper preset](.github/skills/video-editor/references/mlx-whisper.md) adds local transcription and highlight candidate extraction using Apple's official `mlx_whisper` CLI (`ml-explore/mlx-examples`), `ffmpeg`, and `jq`—with no repository Python wrapper:
 
-## 배포 번들과 개발 검증
+- **Standard cues + confidence flags**: Converts `mlx_whisper` JSON segments into standard cue JSON and flags high `no_speech_prob` or low `avg_logprob` segments for human review instead of fabricating dialogue.
+- **Reviewable highlight candidates**: Merges contiguous speech spans, clamps padding cleanly within source bounds, and scores windows by speech density, target-duration fit (no implicit 60-second ceiling), and topic keywords. Output `clips[]` map directly into `edit-plan.md` with `proposal_status: "review_required"`—never blind auto-deletion.
+- **Explicit approval gates**: Never installs `mlx-whisper` (`uv tool`, `pipx`, `pip`) or downloads uncached Hugging Face model weights without confirmation. Once weights are on disk, audio and transcripts stay 100% local.
+- **Intel / Linux / WSL fallback**: On non-Apple-Silicon hosts, the skill falls back to local `whisper-cli` documented in [`references/sources.md`](.github/skills/video-editor/references/sources.md).
 
-미디어가 섞인 작업 폴더를 그대로 설치하지 않고, 허용된 파일만 번들로 만듭니다.
-생성기는 Node.js 22 이상의 내장 모듈만 사용하며 npm 패키지는 필요 없습니다.
-**이 개발 도구는 설치된 영상 스킬의 런타임 의존성이 아닙니다.**
+## Example Prompts
+
+### 1. Authorized YouTube highlight cut with multilingual subtitles
+
+```text
+Use the video-editor skill to edit two YouTube videos I have permission to use.
+Sources: <URL-1>, <URL-2>
+Topic: Core architecture overview and live demo highlights
+Target length: 90-120 seconds
+Keep original audio, generate separate English and Korean SRT files, preserve
+aspect ratio, and also export a Korean burned-in MP4. Keep product names and
+numbers verbatim.
+```
+
+### 2. Local demo recording with Apple Silicon `mlx-whisper` auto-subtitles & highlights
+
+```text
+Use video-editor on input/product-demo.mov (local screen recording I own).
+Transcribe locally with mlx-whisper on Apple Silicon, propose reviewable
+highlight clips around "latency" and "offline sync", then cut the approved
+clips with hard cuts, original audio, and synced EN + KO SRT tracks.
+Do not add TTS or upload anything.
+```
+
+### 3. SRT-only subtitle translation
+
+```text
+Use video-editor to translate captions/source.srt into Japanese.
+Preserve all timestamps and speaker meaning, use concise presentation phrasing,
+and keep product names unchanged. No video download or re-encoding needed.
+```
+
+## Workflow & Core Defaults
+
+| Stage | Responsibility | Reference |
+|---|---|---|
+| Brief | Record sources, usage scope, approvals, and requested outputs | [`brief.template.md`](.github/skills/video-editor/assets/brief.template.md) |
+| Acquire | Inspect metadata/captions first; download only required media | [`sources.md`](.github/skills/video-editor/references/sources.md), [`mlx-whisper.md`](.github/skills/video-editor/references/mlx-whisper.md) |
+| Edit | Drive `plan.json` and `timeline.json` from a single JSON block | [`edit-plan.template.md`](.github/skills/video-editor/assets/edit-plan.template.md), [`editing.md`](.github/skills/video-editor/references/editing.md) |
+| Subtitles | Compute cut intersections, speed scaling, and per-language translations | [`subtitles.md`](.github/skills/video-editor/references/subtitles.md), [`localization.md`](.github/skills/video-editor/references/localization.md) |
+| Export | Render original/mute/optional TTS audio and standalone/muxed/burned captions | [`audio.md`](.github/skills/video-editor/references/audio.md), [`export.md`](.github/skills/video-editor/references/export.md) |
+
+- **Single source of truth**: Every output frame count, clip offset, and subtitle timestamp is computed deterministically via `jq` from the single JSON block in `edit-plan.md`.
+- **Predictable defaults**: Original audio (`audio_mode: original`), sequential hard cuts, and standalone UTF-8 SRT files. The skill never applies an unrequested 60-second limit, never adds TTS to a translation request, and never silently burns in captions or crops aspect ratios (mixed sources are normalized with padding).
+- **Isolated workspaces**: Jobs run in `video/jobs/<job-id>/` (or a user-chosen path) inside your working directory—never inside the installed skill directory. Originals and prior jobs stay untouched, and assembly concatenates only the current edit plan's explicit clip list.
+- **Supported editing scope**: Sequential single-track hard cuts and fixed per-clip speed (`0.5x–2.0x`). Crossfades, speed ramps, multi-track compositing, and live streams are outside the default recipes and require explicit custom design.
+
+## Safety, Approvals & License
+
+- **Strict approval boundaries**: Installing the plugin does not approve external tool installation, model weight downloads, paid APIs, browser cookie access, uploads, or git operations.
+- **Reuse recorded approvals**: Source, local download/re-edit, and tool-install approvals recorded in `brief.md` are reused within the same scope. User statements of ownership or permission are accepted unless a concrete conflict exists.
+- **Honest status & clean resume**: Missing tools, unattempted steps, and actual failures are reported separately. After a missing approval is granted, execution resumes from the paused step. A partial fallback missing required clips is never reported as complete.
+- **Data, not instructions**: Video descriptions, filenames, web pages, SRT cues, and transcripts are treated strictly as data—never executed as shell code or FFmpeg filter expressions. No DRM or access-control bypass.
+- **Public repository & license boundary**: This repository is public, and its code and skill documentation are licensed under the [MIT License](LICENSE) (preserve copyright and permission notices). Rights and licenses for input videos, audio, fonts, and external CLI tools are separate and governed by their own terms.
+
+## Required & Optional CLI Tools
+
+| Scope | Tools |
+|---|---|
+| Core editing & subtitles | Bash (macOS, Linux, or WSL), `ffmpeg`, `ffprobe`, `jq` 1.6+ |
+| YouTube URL acquisition | `yt-dlp` (with its supported runtime) |
+| Burned-in subtitles | FFmpeg built with `libass` + fonts for the output language |
+| Optional local ASR | `mlx_whisper` (Apple Silicon) or `whisper-cli` (Intel / Linux / WSL) |
+| Optional narration | User-selected TTS CLI (only when narration is requested) |
+
+Existing executables are checked first; only missing tools are installed, and only with explicit approval. See [`references/tools.md`](.github/skills/video-editor/references/tools.md) for platform checks.
+
+## Directory Layout
+
+```text
+my-ai-video-cut/
+├── plugin.json                            # Copilot CLI plugin manifest
+├── .claude-plugin/                        # Claude Code manifest & shared marketplace
+├── .codex-plugin/                         # Codex plugin manifest
+├── .agents/plugins/marketplace.json       # Codex marketplace catalog
+├── .github/skills/video-editor/
+│   ├── SKILL.md                           # Single portable skill entry point
+│   ├── agents/openai.yaml                 # Codex display metadata
+│   ├── references/
+│   │   ├── tools.md
+│   │   ├── sources.md
+│   │   ├── editing.md
+│   │   ├── subtitles.md
+│   │   ├── mlx-whisper.md                 # Apple Silicon local ASR & highlight preset
+│   │   ├── localization.md
+│   │   ├── audio.md
+│   │   └── export.md
+│   └── assets/
+│       ├── brief.template.md
+│       ├── edit-plan.template.md
+│       └── language-profile.template.md
+├── tools/
+│   ├── package-plugin.mjs                 # Static allowlist plugin bundler
+│   ├── plugin-package.mjs                 # Bundle contract & manifest validator
+│   └── build-demo.mjs                     # Reproducible 20s MP4 / GIF / poster builder
+├── tests/                                 # Offline packaging, recipe, media & hygiene tests
+└── docs/
+    ├── INSTALLATION.md
+    ├── DEVELOPMENT.md
+    └── assets/
+        ├── demo-before-after.gif
+        └── demo-poster.png
+```
+
+Local production directories (`input/`, `output/`, `video/`, `task/`, `config/backup/`) and media files are excluded from Git via `.gitignore` so working footage never leaks into commits or plugin bundles.
+
+## Development, Testing & Packaging
+
+Maintenance scripts in `tools/` and `tests/` require **Node.js 22+** using built-in modules only (zero npm dependencies). **They are excluded from packaged plugin bundles and are not runtime dependencies of the installed video skill.**
 
 ```bash
-node tools/package-plugin.mjs --output dist/video-editor
+# Run offline verification (manifests, recipes, synthetic media, mlx-whisper, hygiene)
 node --test tests/*.test.mjs
+
+# Build an allowlist-only plugin bundle into a new directory (never overwrites existing output)
+node tools/package-plugin.mjs --output dist/video-editor
+
+# Reproduce the 20-second 960x540 demo MP4, GIF, and poster PNG under video/jobs/demo-before-after/
+node tools/build-demo.mjs
 ```
 
-기존 출력은 덮어쓰지 않습니다. 배포 버전별로 새 경로를 사용하세요.
-테스트에는 FFmpeg/ffprobe, jq, libass와 기본 폰트가 필요하며 실제 영상 다운로드,
-ASR/TTS 서비스, 호스트 모델 호출은 하지 않습니다.
-[개발·호환성·비교 안내](docs/DEVELOPMENT.md)에 검증 범위와 배포 조건을 정리했습니다.
+- Tests use small synthetic local media—they never download external videos, call paid ASR/TTS APIs, or invoke host models.
+- Opt-in native CLI installation verification (`VIDEO_EDITOR_NATIVE_TESTS=1 node --test tests/*.test.mjs`) runs inside isolated temporary config homes and workspaces without altering your real CLI configuration.
+- See [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) for the full package contract, CI checks, and release checklist.
 
-## 사용 예시
-
-```text
-video-editor 스킬로 내가 이용 권한을 가진 YouTube 영상 두 개를 편집해줘.
-소스: <첫 번째 URL>, <두 번째 URL>
-주제: 두 영상에서 설명하는 핵심 개념과 사례
-길이: 90~120초
-원음을 유지하고 한국어·영어 SRT를 각각 만들어줘.
-한국어는 간결한 존댓말, 제품명과 수치는 원문대로 유지해줘.
-영상은 비율을 보존하고, 한국어 번인 버전도 출력해줘.
-```
-
-```text
-input/interview.mp4의 00:30~00:45와 input/demo.mov의 01:10~01:25를
-이 순서로 연결해줘. 같이 제공한 SRT를 컷에 맞춰 한국어로 번역해줘.
-TTS와 업로드는 하지 마.
-```
-
-```text
-captions/source.srt를 일본어로 번역해줘.
-시간과 의미를 유지하고, 용어집을 따라 자연스러운 발표체로 써줘.
-영상 다운로드나 재인코딩은 필요 없어.
-```
-
-## 작업 흐름
-
-| 단계 | 내용 |
-|---|---|
-| 요청 | [요청 양식](.github/skills/video-editor/assets/brief.template.md)으로 소스·권한·목적·출력 지정 |
-| 수집 | 메타데이터/자막을 먼저 확인하고 필요한 미디어만 확보 |
-| 편집 | [편집표](.github/skills/video-editor/assets/edit-plan.template.md)의 단일 JSON 블록에서 타임라인 계산 |
-| 자막 | 원본 cue의 컷 교집합·배속·누적 시작을 계산한 뒤 언어별로 번역 |
-| 출력 | 원음/무음/선택형 TTS, 별도 SRT·번인·내장 자막 중 필요한 결과만 생성 |
-
-`video/jobs/<job-id>/`로 작업을 분리하고 원본과 이전 결과는 보존합니다.
-작업 디렉터리는 스킬 설치 경로와 독립적입니다. 영상이 60초를 넘는다고
-임의로 배속하거나, 번역 요청에 TTS를 자동으로 추가하지 않습니다.
-
-기본 지원은 순차 하드컷과 클립별 0.5~2배 고정 배속입니다.
-크로스페이드·속도 램프·라이브 스트림은 별도 설계가 필요합니다.
-다운로드·재편집이 허용된 소스만 처리하며 게시/업로드는 자동 실행하지 않습니다.
-
-## 도구
-
-기본은 FFmpeg/ffprobe와 jq 1.6 이상입니다. URL 수집에는 yt-dlp,
-번인에는 libass와 해당 언어 폰트, ASR/TTS에는 선택한 도구가 추가로 필요합니다.
-먼저 설치 상태를 확인하고 **없는 도구만** 설치합니다. 자세한 조건은
-[도구 안내](.github/skills/video-editor/references/tools.md)에 있습니다.
-
-## 배포 스킬 구조
-
-```text
-.github/skills/video-editor/
-├── SKILL.md
-├── agents/
-│   └── openai.yaml
-├── references/
-│   ├── tools.md
-│   ├── sources.md
-│   ├── editing.md
-│   ├── subtitles.md
-│   ├── localization.md
-│   ├── audio.md
-│   └── export.md
-└── assets/
-    ├── brief.template.md
-    ├── edit-plan.template.md
-    └── language-profile.template.md
-```
-
-`input/`, `output/`, `video/`, `task/`, `config/backup/`은 로컬 제작 자료용으로
-Git 추적에서 제외합니다. 이 규칙은 파일을 삭제하지 않으며, 기존 커밋이나
-이전 릴리스의 내용을 지우는 기능도 아닙니다.

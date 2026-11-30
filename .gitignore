@@ -8,12 +8,24 @@
 # Media files outside the local production directories
 *.mp4
 *.mov
+*.mkv
+*.webm
+*.avi
+*.m4v
 *.mp3
 *.wav
 *.m4a
+*.flac
+*.ogg
+*.aac
 
 # Generated plugin bundles
+/dist/
 dist/
+
+# Published lightweight demo previews in docs/assets/
+!docs/assets/demo-before-after.gif
+!docs/assets/demo-poster.png
 
 # Local tool environments and interpreter caches
 .venv/

@@ -4,7 +4,7 @@ license: MIT
 description: "Edit authorized YouTube and local videos: select excerpts, cut and assemble multiple sources, retime SRT/VTT captions, translate or add Korean and other language subtitles, and optionally narrate with TTS. Use for video editing, highlights, demos, subtitle localization, 영상 다운로드, 컷 편집, 영상 취합, 다국어 자막. Markdown-first workflow using CLI tools, not a required Python pipeline."
 compatibility: "Requires a file-editing and shell-capable agent. Media: FFmpeg/ffprobe; deterministic caption processing: jq 1.6+. YouTube: yt-dlp and its supported runtime. ASR/TTS are optional. Shell recipes use Bash on macOS/Linux/WSL."
 metadata:
-  version: "2.0.2"
+  version: "2.1.0"
 ---
 
 # Video Editor
@@ -29,6 +29,7 @@ CLI 레시피로 수행하며, 저장소 전용 Python 실행 프로그램을 �
 | YouTube URL에서 영상/자막 확보 | [소스 수집](references/sources.md) | 로컬 파일이면 다운로드 생략 |
 | 장면 선별, 구간 삭제, 여러 영상 취합 | [편집과 타임라인](references/editing.md) | 자막 번역만이면 미디어 편집 생략 |
 | SRT/VTT 가져오기, 컷 이후 자막 동기화 | [자막 처리](references/subtitles.md) | 기존 자막이 있으면 ASR 생략 |
+| Apple Silicon 로컬 자동 자막, 하이라이트 후보 추출 (선택) | [로컬 ASR·하이라이트](references/mlx-whisper.md) | 기존 자막이 있거나 비-Apple Silicon이면 생략 |
 | 한국어 등 번역, 이중 언어, 설명 자막 | [언어 프롬프트](references/localization.md) | 출력 언어별로 자막만 분기 |
 | 원음 교체, TTS, 음성 혼합 | [오디오](references/audio.md) | 원음 유지가 기본; TTS는 요청 시만 |
 | MP4, 별도 SRT, 내장/번인 자막 출력 | [출력과 완료 조건](references/export.md) | 요청하지 않은 출력/게시 생략 |
